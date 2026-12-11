@@ -9,7 +9,16 @@ test "$(rpm -E '%{fedora}')" = 45
 test "$(uname -m)" = x86_64
 
 buildroot=$(mktemp -d)
-trap 'rm -rf "$buildroot"' EXIT
+export GNUPGHOME="$buildroot/gnupg"
+install -dm0700 "$GNUPGHOME"
+trap 'gpgconf --kill all; rm -rf "$buildroot"' EXIT
+
+: "${RPM_SIGNING_KEY:?Set the CS9711_RPM_SIGNING_KEY Actions secret}"
+fingerprint=6F6D3F0B613FE4055A3E292DBC9B9B752A00B4A5
+printf '%s\n' "$RPM_SIGNING_KEY" | gpg --batch --import
+unset RPM_SIGNING_KEY
+gpg --batch --list-secret-keys "$fingerprint" >/dev/null
+gpg --batch --armor --export "$fingerprint" | cmp packaging/rpm-signing-key.asc -
 git clone --filter=blob:none --no-checkout "https://github.com/$upstream.git" "$buildroot/upstream"
 git -C "$buildroot/upstream" checkout --detach "$commit"
 test "$(git -C "$buildroot/upstream" rev-parse HEAD)" = "$commit"
@@ -42,13 +51,19 @@ if grep -F 'libfprint-2.so' "$buildroot/provides"; then
     exit 1
 fi
 
+rpmsign --define '_openpgp_sign gpg' --key-id "$fingerprint" --addsign "${binary[0]}" "${source_rpm[0]}"
+rpm --root "$buildroot" --import "$PWD/packaging/rpm-signing-key.asc"
+rpm --root "$buildroot" --checksig "${binary[0]}" "${source_rpm[0]}"
+
 install -Dm0644 "${binary[0]}" "site/fedora/45/x86_64/Packages/${binary[0]##*/}"
 install -Dm0644 "${source_rpm[0]}" "site/source/${source_rpm[0]##*/}"
 install -m0644 source/fprintd-cs9711.spec site/source/
-install -m0644 fprintd-cs9711.repo site/
+install -m0644 fprintd-cs9711.repo packaging/rpm-signing-key.asc site/
 sed -e "s|Packages/fprintd-cs9711-[^\"]*\.x86_64\.rpm|Packages/${binary[0]##*/}|" \
     -e "s|source/fprintd-cs9711-[^\"]*\.src\.rpm|source/${source_rpm[0]##*/}|" index.html > site/index.html
 touch site/.nojekyll
 (cd site/source && sha256sum -- *.src.rpm *.spec ../fedora/45/x86_64/Packages/*.rpm > SHA256SUMS.sha256)
 createrepo_c site/fedora/45/x86_64
+gpg --batch --local-user "$fingerprint" --armor --detach-sign site/fedora/45/x86_64/repodata/repomd.xml
+gpg --batch --verify site/fedora/45/x86_64/repodata/repomd.xml.asc site/fedora/45/x86_64/repodata/repomd.xml
 dnf --repofrompath=cs9711,"file://$PWD/site/fedora/45/x86_64" --repo=cs9711 repoquery fprintd-cs9711 | grep '^fprintd-cs9711-'

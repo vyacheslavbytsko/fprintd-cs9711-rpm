@@ -24,12 +24,14 @@ jobs:
             git curl diffutils rpm-build redhat-rpm-config systemd-rpm-macros \
             meson ninja-build gcc gcc-c++ cmake pkgconf-pkg-config glib2-devel \
             libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel \
-            doctest-devel createrepo_c
+            doctest-devel createrepo_c gnupg2 rpm-sign
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Build and verify the DNF repository
         run: bash scripts/build-fedora45-repo.sh
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.CS9711_RPM_SIGNING_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
