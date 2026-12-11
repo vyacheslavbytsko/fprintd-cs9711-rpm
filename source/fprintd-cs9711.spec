@@ -26,7 +26,8 @@ Chipsailing CS9711 USB fingerprint reader (2541:0236).
 %prep
 echo '%{source_sha256}  %{SOURCE0}' | sha256sum --check
 %autosetup -p1 -n libfprint-Chipsailing-CS9711-%{commit}
-grep -Ex '#define CS9711_DEFAULT_RESET_SLEEP[[:space:]]+250' libfprint/drivers/cs9711/cs9711.c
+sed -i -E 's/^(#define CS9711_DEFAULT_RESET_SLEEP[[:space:]]+)250$/\1500/' libfprint/drivers/cs9711/cs9711.c
+grep -Ex '#define CS9711_DEFAULT_RESET_SLEEP[[:space:]]+500' libfprint/drivers/cs9711/cs9711.c
 
 %build
 %meson -Ddrivers=default -Ddoc=false -Dintrospection=false -Dinstalled-tests=false -Dudev_rules=disabled -Dudev_hwdb=disabled
@@ -48,6 +49,7 @@ install -Dpm0644 %{SOURCE1} "%{buildroot}%{dropin_dir}/95-cs9711-rpm.conf"
 %changelog
 * Fri Dec 11 2026 Codex <codex@openai.com> - 1.94.10-2
 - Link only the OpenCV modules used by SIGFM.
+- Set the CS9711 reset delay to 500 ms.
 
 * Fri Dec 11 2026 Codex <codex@openai.com> - 1.94.10-1.20261211git02b285c
 - Package the unmodified CS9711 build as a private fprintd library.

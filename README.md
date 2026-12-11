@@ -1,6 +1,6 @@
 # Chipsailing CS9711 for Fedora
 
-Use the Chipsailing CS9711 USB fingerprint reader (`2541:0236`) with Fedora’s `fprintd`. The driver uses the upstream 250 ms reset delay. Existing fingerprints stay registered when switching from a local build of this driver.
+Use the Chipsailing CS9711 USB fingerprint reader (`2541:0236`) with Fedora’s `fprintd`. The driver waits 500 ms before retrying after a scanner reset. Existing fingerprints stay registered when switching from a local build of this driver.
 
 ## Install on Fedora 45 x86_64
 
