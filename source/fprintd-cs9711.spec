@@ -25,7 +25,7 @@ Chipsailing CS9711 USB fingerprint reader (2541:0236).
 
 %prep
 echo '%{source_sha256}  %{SOURCE0}' | sha256sum --check
-%autosetup -n libfprint-Chipsailing-CS9711-%{commit}
+%autosetup -p1 -n libfprint-Chipsailing-CS9711-%{commit}
 grep -Ex '#define CS9711_DEFAULT_RESET_SLEEP[[:space:]]+250' libfprint/drivers/cs9711/cs9711.c
 
 %build
