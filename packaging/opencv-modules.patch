@@ -1,0 +1,15 @@
+--- a/libfprint/sigfm/meson.build
++++ b/libfprint/sigfm/meson.build
+@@ -1,7 +1,11 @@
+ 
+ sigfm_sources = ['sigfm.cpp']
+ 
+-opencv = dependency('opencv4', required: true)
++opencv_headers = dependency('opencv4', required: true).partial_dependency(
++    compile_args: true, includes: true)
++opencv = declare_dependency(dependencies: [
++    opencv_headers, cpp.find_library('opencv_core'), cpp.find_library('opencv_features2d'),
++])
+ doctest = dependency('doctest', required: true)
+ 
+ libsigfm = static_library('sigfm',
