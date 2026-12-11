@@ -54,7 +54,6 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     container: quay.io/fedora/fedora@sha256:b3b438b89e562a9a3a9b4fb0fc3ad011a9e251dc9d4212d4bc0f0d18ec407fc7
-    environment: rpm-signing
     timeout-minutes: 10
     steps:
       - name: Install signing dependencies
