@@ -14,11 +14,15 @@ install -dm0700 "$GNUPGHOME"
 trap 'gpgconf --kill all; rm -rf "$buildroot"' EXIT
 
 : "${RPM_SIGNING_KEY:?Set the CS9711_RPM_SIGNING_KEY Actions secret}"
-fingerprint=6F6D3F0B613FE4055A3E292DBC9B9B752A00B4A5
+fingerprint=F97A6640E242402FC49E8524CFC679241783A137
 printf '%s\n' "$RPM_SIGNING_KEY" | gpg --batch --import
 unset RPM_SIGNING_KEY
-gpg --batch --list-secret-keys "$fingerprint" >/dev/null
-gpg --batch --armor --export "$fingerprint" | cmp packaging/rpm-signing-key.asc -
+key_fingerprint=$(gpg --batch --with-colons --fingerprint --list-secret-keys "$fingerprint" |
+    awk -F: '$1 == "fpr" && !primary { primary = $10 } END { print primary }')
+test "$key_fingerprint" = "$fingerprint"
+public_key="$buildroot/rpm-signing-key.asc"
+gpg --batch --armor --export "$fingerprint" > "$public_key"
+test -s "$public_key"
 git clone --filter=blob:none --no-checkout "https://github.com/$upstream.git" "$buildroot/upstream"
 git -C "$buildroot/upstream" checkout --detach "$commit"
 test "$(git -C "$buildroot/upstream" rev-parse HEAD)" = "$commit"
@@ -52,13 +56,13 @@ if grep -F 'libfprint-2.so' "$buildroot/provides"; then
 fi
 
 rpmsign --define '_openpgp_sign gpg' --key-id "$fingerprint" --addsign "${binary[0]}" "${source_rpm[0]}"
-rpm --root "$buildroot" --import "$PWD/packaging/rpm-signing-key.asc"
+rpm --root "$buildroot" --import "$public_key"
 rpm --root "$buildroot" --checksig "${binary[0]}" "${source_rpm[0]}"
 
 install -Dm0644 "${binary[0]}" "site/fedora/45/x86_64/Packages/${binary[0]##*/}"
 install -Dm0644 "${source_rpm[0]}" "site/source/${source_rpm[0]##*/}"
 install -m0644 source/fprintd-cs9711.spec site/source/
-install -m0644 fprintd-cs9711.repo packaging/rpm-signing-key.asc site/
+install -m0644 fprintd-cs9711.repo "$public_key" site/
 sed -e "s|Packages/fprintd-cs9711-[^\"]*\.x86_64\.rpm|Packages/${binary[0]##*/}|" \
     -e "s|source/fprintd-cs9711-[^\"]*\.src\.rpm|source/${source_rpm[0]##*/}|" index.html > site/index.html
 touch site/.nojekyll
@@ -66,4 +70,7 @@ touch site/.nojekyll
 createrepo_c site/fedora/45/x86_64
 gpg --batch --local-user "$fingerprint" --armor --detach-sign site/fedora/45/x86_64/repodata/repomd.xml
 gpg --batch --verify site/fedora/45/x86_64/repodata/repomd.xml.asc site/fedora/45/x86_64/repodata/repomd.xml
-dnf --repofrompath=cs9711,"file://$PWD/site/fedora/45/x86_64" --repo=cs9711 repoquery fprintd-cs9711 | grep '^fprintd-cs9711-'
+dnf -y --repofrompath=cs9711,"file://$PWD/site/fedora/45/x86_64" --repo=cs9711 \
+    --setopt=cs9711.repo_gpgcheck=1 --setopt=cs9711.pkg_gpgcheck=1 \
+    --setopt=cs9711.gpgkey="file://$PWD/site/rpm-signing-key.asc" \
+    repoquery fprintd-cs9711 | grep '^fprintd-cs9711-'
