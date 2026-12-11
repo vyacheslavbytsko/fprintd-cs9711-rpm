@@ -3,13 +3,26 @@ name: Build Fedora 45 RPM and deploy Pages
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/fedora45-pages.yml'
+      - 'fprintd-cs9711.repo'
+      - 'index.html'
+      - 'packaging/**'
+      - 'scripts/**'
+      - 'source/**'
+  pull_request:
+    paths:
+      - '.github/workflows/fedora45-pages.yml'
+      - 'packaging/**'
+      - 'scripts/**'
+      - 'source/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: fedora45-pages
+  group: fedora45-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -23,13 +36,40 @@ jobs:
           dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False install \
             git curl diffutils rpm-build redhat-rpm-config systemd-rpm-macros \
             meson ninja-build gcc gcc-c++ cmake pkgconf-pkg-config glib2-devel \
-            libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel \
-            doctest-devel createrepo_c gnupg2 rpm-sign
+            libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel doctest-devel
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build and verify the DNF repository
+      - name: Build and verify the RPMs
         run: bash scripts/build-fedora45-repo.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-rpms
+          path: unsigned/
+          if-no-files-found: error
+          overwrite: true
+
+  sign:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    container: quay.io/fedora/fedora@sha256:b3b438b89e562a9a3a9b4fb0fc3ad011a9e251dc9d4212d4bc0f0d18ec407fc7
+    environment: rpm-signing
+    timeout-minutes: 10
+    steps:
+      - name: Install signing dependencies
+        run: |
+          dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False install \
+            git createrepo_c gnupg2 rpm-sign
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: unsigned-rpms
+          path: unsigned
+      - name: Sign and verify the DNF repository
+        run: bash scripts/sign-fedora45-repo.sh
         env:
           RPM_SIGNING_KEY: ${{ secrets.CS9711_RPM_SIGNING_KEY }}
       - uses: actions/upload-pages-artifact@v4
@@ -37,7 +77,7 @@ jobs:
           path: site
 
   deploy:
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     permissions:
       pages: write

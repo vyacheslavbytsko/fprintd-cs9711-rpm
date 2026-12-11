@@ -6,12 +6,13 @@
 
 Name:           fprintd-cs9711
 Version:        1.94.10
-Release:        1.20261211git02b285c%{?dist}
+Release:        2%{?ci_release}.20261211git02b285c%{?dist}
 Summary:        Private libfprint for fprintd with Chipsailing CS9711 support
 License:        LGPL-2.1-or-later
 URL:            https://github.com/syshlted/libfprint-Chipsailing-CS9711
 Source0:        https://codeload.github.com/syshlted/libfprint-Chipsailing-CS9711/tar.gz/%{commit}#/libfprint-Chipsailing-CS9711-%{commit}.tar.gz
 Source1:        95-cs9711-rpm.conf
+Patch0:         opencv-modules.patch
 ExclusiveArch:  x86_64
 BuildRequires:  meson ninja-build gcc gcc-c++ cmake pkgconf-pkg-config
 BuildRequires:  glib2-devel libgusb-devel pixman-devel openssl-devel libgudev-devel
@@ -45,5 +46,8 @@ install -Dpm0644 %{SOURCE1} "%{buildroot}%{dropin_dir}/95-cs9711-rpm.conf"
 %{dropin_dir}/95-cs9711-rpm.conf
 
 %changelog
+* Fri Dec 11 2026 Codex <codex@openai.com> - 1.94.10-2
+- Link only the OpenCV modules used by SIGFM.
+
 * Fri Dec 11 2026 Codex <codex@openai.com> - 1.94.10-1.20261211git02b285c
 - Package the unmodified CS9711 build as a private fprintd library.
