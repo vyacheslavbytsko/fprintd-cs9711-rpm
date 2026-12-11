@@ -1,0 +1,6 @@
+[fprintd-cs9711]
+name=Chipsailing CS9711 for Fedora 45 x86_64
+baseurl=https://vyacheslavbytsko.github.io/fprintd-cs9711-rpm/fedora/45/x86_64/
+enabled=1
+gpgcheck=0
+repo_gpgcheck=0
