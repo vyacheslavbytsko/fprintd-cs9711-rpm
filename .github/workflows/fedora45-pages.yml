@@ -1,0 +1,49 @@
+name: Build Fedora 45 RPM and deploy Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fedora45-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: quay.io/fedora/fedora@sha256:b3b438b89e562a9a3a9b4fb0fc3ad011a9e251dc9d4212d4bc0f0d18ec407fc7
+    timeout-minutes: 30
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False install \
+            git curl diffutils rpm-build redhat-rpm-config systemd-rpm-macros \
+            meson ninja-build gcc gcc-c++ cmake pkgconf-pkg-config glib2-devel \
+            libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel \
+            doctest-devel createrepo_c
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the DNF repository
+        run: bash scripts/build-fedora45-repo.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
