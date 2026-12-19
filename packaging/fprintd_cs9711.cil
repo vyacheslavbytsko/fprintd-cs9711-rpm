@@ -1,0 +1,2 @@
+;; oneTBB probes the kernel's huge-page configuration while loading OpenCV.
+(dontaudit fprintd_t sysctl_vm_t (file (read)))

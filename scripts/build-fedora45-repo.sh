@@ -24,7 +24,8 @@ mkdir "$buildroot/archive"
 tar -xf "$buildroot/SOURCES/$archive" -C "$buildroot/archive"
 diff -qr --exclude=.git "$buildroot/upstream" "$buildroot/archive/${archive%.tar.gz}"
 
-install -m 0644 packaging/95-cs9711-rpm.conf packaging/opencv-modules.patch "$buildroot/SOURCES/"
+install -m 0644 packaging/95-cs9711-rpm.conf packaging/opencv-modules.patch \
+    packaging/fprintd_cs9711.cil "$buildroot/SOURCES/"
 spec="$buildroot/fprintd-cs9711.spec"
 cp source/fprintd-cs9711.spec "$spec"
 if [[ -n ${GITHUB_RUN_NUMBER:-} ]]; then

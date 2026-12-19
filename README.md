@@ -4,7 +4,7 @@ Use the Chipsailing CS9711 USB fingerprint reader (`2541:0236`) with Fedora’s 
 
 ## Install on Fedora 45 x86_64
 
-The signed [DNF repository](https://vyacheslavbytsko.github.io/fprintd-cs9711-rpm/) provides `fprintd-cs9711`. The package installs a private library for `fprintd` alongside Fedora’s `libfprint`.
+The signed [DNF repository](https://vyacheslavbytsko.github.io/fprintd-cs9711-rpm/) provides `fprintd-cs9711`. The package installs a private library for `fprintd` alongside Fedora’s `libfprint`. It also installs a targeted SELinux rule that suppresses audit messages from oneTBB’s huge-page probe while preserving the access denial.
 
 1. If you installed a previous local build that used `90-cs9711-local.conf`, remove its service override and private library. Skip this step on a fresh installation.
 

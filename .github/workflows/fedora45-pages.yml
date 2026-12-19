@@ -36,12 +36,20 @@ jobs:
           dnf -y --disablerepo=fedora-cisco-openh264 --setopt=install_weak_deps=False install \
             git curl diffutils rpm-build redhat-rpm-config systemd-rpm-macros \
             meson ninja-build gcc gcc-c++ cmake pkgconf-pkg-config glib2-devel \
-            libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel doctest-devel
+            libgusb-devel pixman-devel openssl-devel libgudev-devel opencv-devel doctest-devel \
+            fprintd selinux-policy-targeted policycoreutils libselinux-utils
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Build and verify the RPMs
         run: bash scripts/build-fedora45-repo.sh
+      - name: Verify the SELinux module lifecycle
+        shell: bash
+        run: |
+          rpm -U unsigned/binary/fprintd-cs9711-*.rpm
+          semodule -s targeted -lfull | awk '$1 == 200 && $2 == "fprintd_cs9711" { found = 1 } END { exit !found }'
+          rpm -e fprintd-cs9711
+          semodule -s targeted -lfull | awk '$1 == 200 && $2 == "fprintd_cs9711" { found = 1 } END { exit found }'
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-rpms
