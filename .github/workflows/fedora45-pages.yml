@@ -46,7 +46,8 @@ jobs:
       - name: Verify the SELinux module lifecycle
         shell: bash
         run: |
-          rpm -U unsigned/binary/fprintd-cs9711-*.rpm
+          # Test the locally built RPM before the separate signing job.
+          rpm --define '_pkgverify_level digest' -U unsigned/binary/fprintd-cs9711-*.rpm
           semodule -s targeted -lfull | awk '$1 == 200 && $2 == "fprintd_cs9711" { found = 1 } END { exit !found }'
           rpm -e fprintd-cs9711
           semodule -s targeted -lfull | awk '$1 == 200 && $2 == "fprintd_cs9711" { found = 1 } END { exit found }'
